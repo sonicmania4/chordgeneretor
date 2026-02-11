@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chord Progression Generator 🎹</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ivory: #fffff0;
+            --charcoal: #1a1a1a;
+            --gold: #d4af37;
+            --burgundy: #800020;
+            --navy: #1e3a5f;
+            --cream: #f5f5dc;
+            --shadow-deep: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--charcoal) 0%, var(--navy) 100%);
+            color: var(--ivory);
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Piano keys background pattern */
+        .piano-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.03;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 40px,
+                var(--ivory) 40px,
+                var(--ivory) 42px
+            );
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+            animation: fadeIn 1s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 4em;
+            font-weight: 900;
+            color: var(--gold);
+            margin-bottom: 15px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            font-size: 1.3em;
+            color: var(--cream);
+            font-weight: 400;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .main-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 30px;
+            padding: 50px;
+            box-shadow: var(--shadow-deep);
+            color: var(--charcoal);
+            animation: slideUp 0.8s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--burgundy);
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        select, input[type="range"] {
+            padding: 15px;
+            border: 2px solid var(--navy);
+            border-radius: 12px;
+            font-size: 1em;
+            font-family: 'Inter', sans-serif;
+            background: white;
+            color: var(--charcoal);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+        }
+
+        input[type="range"] {
+            padding: 0;
+        }
+
+        .range-value {
+            text-align: center;
+            margin-top: 8px;
+            font-weight: 700;
+            color: var(--gold);
+            font-size: 1.1em;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 25px;
+            background: linear-gradient(135deg, var(--burgundy), var(--navy));
+            border: none;
+            border-radius: 15px;
+            color: white;
+            font-size: 1.5em;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .generate-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .generate-btn:hover::before {
+            width: 500px;
+            height: 500px;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .generate-btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .progression-display {
+            margin-top: 50px;
+            padding: 40px;
+            background: linear-gradient(135deg, var(--cream), var(--ivory));
+            border-radius: 20px;
+            border: 3px solid var(--gold);
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .progression-display.show {
+            display: block;
+        }
+
+        .progression-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 2em;
+            color: var(--burgundy);
+            margin-bottom: 30px;
+            text-align: center;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 15px;
+        }
+
+        .chords-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .chord-box {
+            background: white;
+            border: 3px solid var(--navy);
+            border-radius: 15px;
+            padding: 25px 35px;
+            min-width: 120px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .chord-box:hover {
+            transform: translateY(-5px) scale(1.05);
+            border-color: var(--gold);
+            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.3);
+        }
+
+        .chord-box.playing {
+            background: var(--gold);
+            border-color: var(--burgundy);
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .chord-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5em;
+            font-weight: 900;
+            color: var(--burgundy);
+            margin-bottom: 5px;
+        }
+
+        .chord-roman {
+            font-size: 0.9em;
+            color: var(--navy);
+            font-weight: 600;
+        }
+
+        .playback-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .control-btn {
+            padding: 15px 30px;
+            background: var(--navy);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1em;
+        }
+
+        .control-btn:hover {
+            background: var(--burgundy);
+            transform: scale(1.05);
+        }
+
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .info-panel {
+            margin-top: 30px;
+            padding: 25px;
+            background: rgba(30, 58, 95, 0.1);
+            border-radius: 15px;
+            border-left: 5px solid var(--gold);
+        }
+
+        .info-title {
+            font-weight: 700;
+            color: var(--burgundy);
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .info-text {
+            line-height: 1.8;
+            color: var(--charcoal);
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5em;
+            }
+
+            .main-panel {
+                padding: 30px 20px;
+            }
+
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chord-box {
+                min-width: 100px;
+                padding: 20px 25px;
+            }
+
+            .chord-name {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="piano-bg"></div>
+
+    <div class="container">
+        <header>
+            <h1>🎹 Chord Progression Generator</h1>
+            <p class="subtitle">Professional Music Theory Engine</p>
+        </header>
+
+        <div class="main-panel">
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label>キー（Key）</label>
+                    <select id="keySelect">
+                        <option value="C">C Major / A minor</option>
+                        <option value="G">G Major / E minor</option>
+                        <option value="D">D Major / B minor</option>
+                        <option value="A">A Major / F# minor</option>
+                        <option value="E">E Major / C# minor</option>
+                        <option value="F">F Major / D minor</option>
+                        <option value="Bb">Bb Major / G minor</option>
+                        <option value="Eb">Eb Major / C minor</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>スケール（Scale）</label>
+                    <select id="scaleSelect">
+                        <option value="major">Major（明るい）</option>
+                        <option value="minor">Minor（暗い）</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>ムード（Mood）</label>
+                    <select id="moodSelect">
+                        <option value="happy">Happy（幸せ）</option>
+                        <option value="sad">Sad（悲しい）</option>
+                        <option value="epic">Epic（壮大）</option>
+                        <option value="chill">Chill（落ち着いた）</option>
+                        <option value="tension">Tension（緊張感）</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>コード数: <span id="lengthValue" class="range-value">4</span></label>
+                    <input type="range" id="lengthRange" min="4" max="8" value="4">
+                </div>
+            </div>
+
+            <button class="generate-btn" id="generateBtn">
+                <span>🎵 Generate Progression</span>
+            </button>
+
+            <div class="progression-display" id="progressionDisplay">
+                <h3 class="progression-title">Generated Chord Progression</h3>
+                <div class="chords-container" id="chordsContainer"></div>
+                
+                <div class="playback-controls">
+                    <button class="control-btn" id="playBtn">▶ Play</button>
+                    <button class="control-btn" id="stopBtn" disabled>■ Stop</button>
+                </div>
+
+                <div class="info-panel">
+                    <div class="info-title">💡 About This Progression</div>
+                    <div class="info-text" id="infoText"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Audio Context
+        let audioContext;
+        let isPlaying = false;
+        let currentChords = [];
+
+        // Elements
+        const keySelect = document.getElementById('keySelect');
+        const scaleSelect = document.getElementById('scaleSelect');
+        const moodSelect = document.getElementById('moodSelect');
+        const lengthRange = document.getElementById('lengthRange');
+        const lengthValue = document.getElementById('lengthValue');
+        const generateBtn = document.getElementById('generateBtn');
+        const progressionDisplay = document.getElementById('progressionDisplay');
+        const chordsContainer = document.getElementById('chordsContainer');
+        const playBtn = document.getElementById('playBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const infoText = document.getElementById('infoText');
+
+        // Update length value
+        lengthRange.addEventListener('input', (e) => {
+            lengthValue.textContent = e.target.value;
+        });
+
+        // Chord progressions database
+        const progressions = {
+            happy: [
+                { chords: ['I', 'V', 'vi', 'IV'], name: 'Pop Progression' },
+                { chords: ['I', 'IV', 'V', 'IV'], name: 'Classic Rock' },
+                { chords: ['I', 'vi', 'IV', 'V'], name: '50s Progression' }
+            ],
+            sad: [
+                { chords: ['vi', 'IV', 'I', 'V'], name: 'Emotional Ballad' },
+                { chords: ['i', 'VI', 'III', 'VII'], name: 'Minor Descending' },
+                { chords: ['i', 'iv', 'VII', 'VI'], name: 'Dark Romance' }
+            ],
+            epic: [
+                { chords: ['i', 'VI', 'III', 'VII'], name: 'Epic Cinematic' },
+                { chords: ['I', 'V', 'vi', 'iii', 'IV', 'I', 'IV', 'V'], name: 'Grand Journey' },
+                { chords: ['vi', 'IV', 'I', 'V', 'vi', 'IV', 'I', 'V'], name: 'Anthemic' }
+            ],
+            chill: [
+                { chords: ['I', 'iii', 'vi', 'IV'], name: 'Lofi Hip Hop' },
+                { chords: ['Imaj7', 'IVmaj7', 'vi7', 'IVmaj7'], name: 'Jazz Chill' },
+                { chords: ['I', 'V', 'IV', 'I'], name: 'Peaceful' }
+            ],
+            tension: [
+                { chords: ['i', 'V', 'i', 'V'], name: 'Suspense' },
+                { chords: ['i', 'bVII', 'bVI', 'V'], name: 'Dramatic Build' },
+                { chords: ['i', 'iv', 'i', 'V'], name: 'Mystery' }
+            ]
+        };
+
+        // Note frequencies (A4 = 440Hz)
+        const noteFrequencies = {
+            'C': 261.63, 'D': 293.66, 'E': 329.63, 'F': 349.23,
+            'G': 392.00, 'A': 440.00, 'B': 493.88, 'Bb': 466.16, 'Eb': 311.13
+        };
+
+        // Roman numeral to scale degree
+        function romanToChord(roman, key, scale) {
+            const majorScale = ['', '', 'ii', 'iii', '', '', 'vi', ''];
+            const minorScale = ['i', '', 'III', 'iv', 'v', 'VI', '', 'VII'];
+            
+            const romanMap = {
+                'I': 0, 'II': 2, 'III': 4, 'IV': 5, 'V': 7, 'VI': 9, 'VII': 11,
+                'i': 0, 'ii': 2, 'iii': 4, 'iv': 5, 'v': 7, 'vi': 9, 'vii': 11,
+                'bVII': 10, 'bVI': 8
+            };
+
+            const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+            const keyIndex = notes.indexOf(key);
+            
+            // Handle maj7, 7 suffixes
+            let baseRoman = roman.replace(/maj7|7/g, '');
+            let suffix = roman.match(/(maj7|7)/)?.[0] || '';
+            
+            const degree = romanMap[baseRoman];
+            if (degree === undefined) return key + suffix;
+            
+            const chordIndex = (keyIndex + degree) % 12;
+            return notes[chordIndex] + suffix;
+        }
+
+        // Generate progression
+        generateBtn.addEventListener('click', () => {
+            const key = keySelect.value;
+            const scale = scaleSelect.value;
+            const mood = moodSelect.value;
+            const length = parseInt(lengthRange.value);
+
+            // Select random progression for mood
+            const moodProgressions = progressions[mood];
+            const selectedProg = moodProgressions[Math.floor(Math.random() * moodProgressions.length)];
+            
+            // Adjust length
+            let romanChords = selectedProg.chords.slice(0, length);
+            while (romanChords.length < length) {
+                romanChords = romanChords.concat(selectedProg.chords);
+            }
+            romanChords = romanChords.slice(0, length);
+
+            // Convert to actual chords
+            currentChords = romanChords.map((roman, index) => ({
+                roman: roman,
+                name: romanToChord(roman, key, scale),
+                index: index
+            }));
+
+            // Display
+            chordsContainer.innerHTML = '';
+            currentChords.forEach((chord) => {
+                const chordBox = document.createElement('div');
+                chordBox.className = 'chord-box';
+                chordBox.innerHTML = `
+                    <div class="chord-name">${chord.name}</div>
+                    <div class="chord-roman">${chord.roman}</div>
+                `;
+                chordBox.addEventListener('click', () => playChord(chord.name, chordBox));
+                chordsContainer.appendChild(chordBox);
+            });
+
+            // Info
+            infoText.innerHTML = `
+                <strong>Progression Name:</strong> ${selectedProg.name}<br>
+                <strong>Key:</strong> ${key} ${scale}<br>
+                <strong>Mood:</strong> ${mood.charAt(0).toUpperCase() + mood.slice(1)}<br>
+                <strong>Pattern:</strong> ${romanChords.join(' - ')}<br>
+                <strong>Tip:</strong> ${getProgressionTip(mood)}
+            `;
+
+            progressionDisplay.classList.add('show');
+        });
+
+        function getProgressionTip(mood) {
+            const tips = {
+                happy: 'この進行は明るくポジティブな雰囲気を作ります。ポップソングに最適です。',
+                sad: 'エモーショナルで感動的な雰囲気。バラードやスローテンポの曲に合います。',
+                epic: '壮大で印象的。映画音楽やオーケストラアレンジに向いています。',
+                chill: 'リラックスした雰囲気。LofiやJazzに最適です。',
+                tension: '緊張感のあるサウンド。ドラマチックな展開に使えます。'
+            };
+            return tips[mood];
+        }
+
+        // Play single chord
+        function playChord(chordName, element) {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+
+            const baseNote = chordName.replace(/maj7|7|#|b/g, '')[0];
+            const baseFreq = noteFrequencies[baseNote] || 261.63;
+
+            element.classList.add('playing');
+            setTimeout(() => element.classList.remove('playing'), 500);
+
+            // Play triad (root, third, fifth)
+            [0, 4, 7].forEach((semitone, i) => {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = baseFreq * Math.pow(2, semitone / 12);
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.15, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 1);
+                
+                oscillator.start(audioContext.currentTime + i * 0.05);
+                oscillator.stop(audioContext.currentTime + 1);
+            });
+        }
+
+        // Play progression
+        playBtn.addEventListener('click', async () => {
+            if (currentChords.length === 0) return;
+            
+            isPlaying = true;
+            playBtn.disabled = true;
+            stopBtn.disabled = false;
+
+            for (let i = 0; i < currentChords.length && isPlaying; i++) {
+                const chord = currentChords[i];
+                const element = chordsContainer.children[i];
+                playChord(chord.name, element);
+                await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+
+            isPlaying = false;
+            playBtn.disabled = false;
+            stopBtn.disabled = true;
+        });
+
+        // Stop playback
+        stopBtn.addEventListener('click', () => {
+            isPlaying = false;
+            playBtn.disabled = false;
+            stopBtn.disabled = true;
+        });
+    </script>
+</body>
+</html>
